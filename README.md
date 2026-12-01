@@ -46,8 +46,11 @@ BI — consumo (parte 3)
   BigQuery → Cloud Run f1-bi-api → Cloud Run f1-bi-frontend
 
 ORQUESTRAÇÃO (parte 3)
-  Airflow numa VM: aquece a API → sobe o Dataflow → dispara o gerador
-                   → confere a saúde → drena o Dataflow
+  Airflow numa VM
+    f1_pipeline_fim_a_fim: aquece a API → sobe o Dataflow → dispara o gerador
+                           → confere a saúde → drena o Dataflow
+    f1_lote:               ingere as corridas novas → Bronze → Silver → Gold → confere
+    f1_saude_pipeline:     vigia as APIs e o stream a cada 5 min
 ```
 
 O batch guarda o histórico e treina o modelo; o streaming traz as voltas
@@ -73,8 +76,9 @@ O Dataflow faz três coisas sobre essas mensagens brutas, numa passagem só:
 Conferido na corrida inteira (GP da Itália de 2026, 1.055 voltas), volta a
 volta contra a `silver_voltas`: as 1.052 voltas completas saíram iguais em
 `duracao_s`, `composto` e `temp_pista`, sem duplicata. Mediana de latência
-de 1,70 s do Pub/Sub ao BigQuery, predição incluída, e erro médio do modelo
-de 1,13 s em voltas de ~88 s.
+de 1,70 s do Pub/Sub ao BigQuery, predição incluída. O erro médio do modelo
+nessa corrida foi de 1,13 s, mas ela estava no treino: **em corridas novas, é
+de 1,76 s** em voltas de ~95 s ([como foi medido](docs/arquitetura.md#o-erro-do-modelo-em-corridas-que-ele-não-viu)).
 
 O **Airflow** orquestra tudo: aquece a API, sobe o job, dispara o replay,
 vigia a saúde e drena o job no fim.
@@ -87,6 +91,7 @@ vigia a saúde e drena o job no fim.
 ├── ingestion/     ingestão batch da OpenF1 para o GCS (Cloud Run Job)
 ├── definitions/   SQL do Dataform: bronze, silver, gold, ml e stream
 ├── includes/      catálogo dos endpoints usado pelo Dataform
+├── lote/          corridas novas e reprocessamento: ingestão, Dataform e conferência
 ├── producer/      gerador de eventos: replay de corrida no Pub/Sub
 ├── streaming/     pipeline Dataflow: monta a volta, chama a predição, grava no BigQuery
 ├── airflow/       orquestração: DAGs e o Airflow containerizado
@@ -110,6 +115,7 @@ vigia a saúde e drena o job no fim.
 | [docs/ingestao-incremental.md](docs/ingestao-incremental.md) | Como a ingestão se atualiza com as corridas novas sem varrer tudo |
 | [docs/caso-carencia-reordenacao.md](docs/caso-carencia-reordenacao.md) | Os bugs de ordenação achados no streaming, a comparação Mac M4 × Dataflow e as otimizações |
 | [streaming/README.md](streaming/README.md) | O pipeline atual: como rodar, as decisões e os resultados medidos |
+| [lote/README.md](lote/README.md) | O reprocessamento em lote: como rodar, segurar uma corrida e as armadilhas |
 | [airflow/README.md](airflow/README.md) | A orquestração, a receita da VM e por que não Cloud Composer |
 | [docs/bastidores/](docs/bastidores/README.md) | Registros internos da equipe: planos, passagens entre frentes, roteiro da apresentação |
 
@@ -127,7 +133,8 @@ gcloud run jobs execute f1-ingestao --region=us-central1 --args="--wave,2"
 ```
 
 As camadas e os modelos são executados pelo Dataform: repositório
-`F1 Medallion` na GCP, ligado a este GitHub.
+`F1 Medallion` na GCP, ligado a este GitHub. A rotina com as corridas novas é a
+DAG `f1_lote` — [lote/README.md](lote/README.md).
 
 **Gerador de eventos** — [producer/README.md](producer/README.md)
 
@@ -159,8 +166,9 @@ mkdir -p logs && docker compose up -d --build    # interface em http://localhost
 ```
 
 Na interface, a DAG `f1_pipeline_fim_a_fim` roda o streaming de ponta a
-ponta (da API ao drain do Dataflow); a `f1_saude_pipeline` vigia tudo a cada
-5 minutos. A mesma imagem roda na VM `f1-airflow` (receita no README).
+ponta (da API ao drain do Dataflow); a `f1_lote` ingere as corridas novas e
+recalcula Bronze, Silver e Gold; a `f1_saude_pipeline` vigia tudo a cada 5
+minutos. A mesma imagem roda na VM `f1-airflow` (receita no README).
 
 **API de predição** — [api/README.md](api/README.md)
 

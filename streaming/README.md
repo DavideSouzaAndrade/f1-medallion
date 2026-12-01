@@ -369,7 +369,7 @@ disparada pela API REST do Airflow na VM.
 | soma dos setores vs duração | **1.003 / 1.003** dentro de 1 s |
 | voltas aptas / com previsão | **938 / 938** — zero aguardando |
 | latência mediana / p95 | **1,70 s** / 3,35 s |
-| erro do modelo (MAE) | **1,13 s** sobre voltas de ~88 s (1,3%) |
+| erro do modelo (MAE), em corrida que estava no treino | 1,13 s sobre voltas de ~88 s |
 | DLQ | 265 injetadas, nos 4 motivos do contrato |
 | procedência gravada | `replay` em 1.055 de 1.055 |
 
