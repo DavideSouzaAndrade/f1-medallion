@@ -2,7 +2,7 @@ config {
   type: "table",
   schema: "f1_gold",
   name: "gold_degradacao_pneu",
-  tags: ["gold", "modelo_pneu"],
+  tags: ["gold", "modelo_pneu", "lote_gold"],
   description: "Tabela de treino do modelo 1: regressao do tempo de volta em funcao da degradacao do pneu. Uma linha por volta limpa de corrida.",
   bigquery: { clusterBy: ["composto", "circuit_key"] },
   columns: {

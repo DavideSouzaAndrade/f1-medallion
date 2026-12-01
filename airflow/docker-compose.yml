@@ -52,15 +52,15 @@ x-airflow-comum: &airflow-comum
     # chega-se por IAP, que autentica antes de encaminhar, e localmente ela
     # so escuta em localhost. Ainda assim, troque AIRFLOW_SENHA.
     AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session"
-    # Chave que assina o cookie de sessao da interface. Vazia por padrao: o
-    # Airflow gera uma na subida, e NADA e commitado -- segredo em
-    # repositorio publico nao e segredo.
+    # Chave que assina o cookie de sessao da interface. NADA e commitado --
+    # segredo em repositorio publico nao e segredo. Vem do airflow/.env, que
+    # o Compose le sozinho e o git ignora. Na VM, o provisionar-vm.sh o cria.
     #
-    # O custo de deixar gerar: a chave muda a cada reinicio do webserver, e
-    # quem estava logado cai. Com restart: unless-stopped isso acontece
-    # sozinho. Para a sessao sobreviver, defina antes do up:
+    # Sem ela a variavel chega VAZIA, o que e pior do que nao existir: o
+    # Airflow nao gera a dele e o /login/ responde 500, embora /health e a
+    # API REST continuem em 200. Na maquina local, uma vez so:
     #
-    #   export AIRFLOW_SECRET_KEY="$(openssl rand -hex 32)"
+    #   echo "AIRFLOW_SECRET_KEY=$(openssl rand -hex 32)" >> .env
     AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:-}
     # Onde o repositorio aparece dentro do container; a DAG usa isto para
     # achar o streaming/subir.sh.

@@ -42,20 +42,43 @@
 // como STRING, e a Silver decide o que fazer com ele. Isso torna a camada
 // imune a mudanca de schema na origem.
 
-const { ENDPOINTS, soAno } = require("includes/endpoints");
+//
+// A outra excecao e drivers (recarregar: true em includes/endpoints.js): a
+// lista de pilotos de uma sessao e publicada antes dela e muda depois, entao
+// "sessao ja carregada" nao quer dizer "carregada certa".
+
+//
+// Sessoes deixadas de fora
+// ------------------------
+// A variavel sessoes_fora (workflow_settings.yaml, vazia por padrao) segura
+// sessoes que ja estao no bucket sem deixa-las entrar no BigQuery:
+//
+//   dataform run --tags lote_bronze --vars=sessoes_fora=11420_11428
+//
+// Serve para demonstrar o lote com dado novo de verdade, sem depender da
+// OpenF1 na hora. Ela so impede a ENTRADA: nao apaga o que ja foi carregado,
+// e na execucao seguinte, sem a variavel, a sessao entra normalmente. O
+// separador e qualquer coisa que nao seja digito, porque a virgula ja separa
+// uma variavel da outra no --vars. Tabelas recarregadas por inteiro nao sao
+// filtradas: nelas o filtro apagaria a sessao, em vez de so nao deixa-la entrar.
+
+const { ENDPOINTS, soAno, porInteiro } = require("includes/endpoints");
+
+const sessoesFora = (dataform.projectConfig.vars.sessoes_fora || "").match(/\d+/g) || [];
 
 ENDPOINTS.forEach((ep) => {
   const anual = soAno(ep);
+  const inteira = porInteiro(ep);
   const porPiloto = ep.escopo === "piloto";
 
   publish(`bronze_${ep.nome}`, {
-    type: anual ? "table" : "incremental",
+    type: inteira ? "table" : "incremental",
     schema: "f1_bronze",
-    tags: ["bronze", anual ? "bronze_anual" : "bronze_incremental"],
+    tags: ["bronze", inteira ? "bronze_anual" : "bronze_incremental", ...(ep.lote ? ["lote_bronze"] : [])],
     description:
       `Camada bronze de ${ep.nome}: copia fiel da origem, um registro por linha. ` +
-      (anual
-        ? "Recarregada por inteiro a cada execucao (lista de nivel de temporada)."
+      (inteira
+        ? `Recarregada por inteiro a cada execucao (${anual ? "lista de nivel de temporada" : "a origem muda depois de publicada"}).`
         : `Carga incremental por ${porPiloto ? "(session_key, driver_number)" : "session_key"}.`),
     bigquery: {
       partitionBy: "DATE(_data_ingestao_bronze)",
@@ -89,8 +112,10 @@ FROM ${ctx.ref(`stg_${ep.nome}`)} AS origem
 -- nao tinha registro. Ver ingestion/openf1_client.py sobre o HTTP 404.
 WHERE origem.payload IS NOT NULL
   AND origem.payload != ''
-${ctx.when(
-    ctx.incremental() && !anual,
+${!inteira && sessoesFora.length
+    ? `  AND origem.session_key NOT IN (${sessoesFora.join(", ")})\n`
+    : ""}${ctx.when(
+    ctx.incremental() && !inteira,
     `  -- Anti-join contra o que ja foi carregado. Compara colunas INT64
   -- pequenas, e nao o nome do arquivo, que custaria varios GB por execucao.
   AND NOT EXISTS (

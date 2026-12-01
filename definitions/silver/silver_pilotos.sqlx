@@ -2,7 +2,7 @@ config {
   type: "table",
   schema: "f1_silver",
   name: "silver_pilotos",
-  tags: ["silver", "dimensao"],
+  tags: ["silver", "dimensao", "lote_silver"],
   description: "Dimensao de pilotos no grao (sessao, piloto). O grao e esse, e nao o piloto isolado, porque numero e equipe mudam entre temporadas: sao 41 numeros distintos para 37 pilotos.",
   bigquery: { clusterBy: ["session_key", "driver_number"] },
   columns: {

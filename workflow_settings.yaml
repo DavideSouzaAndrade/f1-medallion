@@ -11,3 +11,5 @@ dataformCoreVersion: 3.0.0
 vars:
   bucket: f1-raw-pdm-davi-2026
   prefixo: openf1
+  # Sessoes que o lote nao deve carregar. Ver definitions/bronze/bronze.js.
+  sessoes_fora: ""

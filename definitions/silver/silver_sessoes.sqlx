@@ -2,7 +2,7 @@ config {
   type: "table",
   schema: "f1_silver",
   name: "silver_sessoes",
-  tags: ["silver", "dimensao"],
+  tags: ["silver", "dimensao", "lote_silver"],
   description: "Dimensao de sessoes: uma linha por sessao, com o contexto do fim de semana desnormalizado de meetings.",
   bigquery: { clusterBy: ["year", "session_key"] },
   columns: {

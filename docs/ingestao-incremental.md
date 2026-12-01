@@ -204,6 +204,20 @@ python main.py --wave 2 --years 2023          # backfill: sem --incremental
 Regra prática: **`--incremental` é para o que vem depois; modo normal é
 para o que ficou para trás.** O backfill não mexe na marca d'água.
 
+### Cuidado: arquivo vazio de sessão que ainda não aconteceu
+
+Uma carga completa consulta a temporada inteira, inclusive as corridas
+futuras. A resposta vazia vira um arquivo de zero linhas, que é checkpoint.
+Quando a corrida acontece, `--incremental` sozinho encontra o arquivo, pula, e
+ainda avança a marca d'água: a corrida se perde em silêncio. Foi o que a carga
+de 07/09/2026 deixou para as corridas seguintes daquele ano. Para buscá-las:
+
+```bash
+python main.py --wave 2 --years 2026 --incremental --refetch --since 2026-09-07
+```
+
+O [`lote/ingerir.sh`](../lote/ingerir.sh) já faz isso.
+
 ### O que aparece no log
 
 ```

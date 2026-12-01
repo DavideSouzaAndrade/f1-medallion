@@ -2,7 +2,7 @@ config {
   type: "table",
   schema: "f1_silver",
   name: "silver_voltas",
-  tags: ["silver", "fato"],
+  tags: ["silver", "fato", "lote_silver"],
   description: "Fato de voltas: uma linha por (sessao, piloto, volta), com o contexto de pneu, box, clima e trafego ja resolvido. Nao filtra nada -- expoe colunas de diagnostico para a Gold decidir.",
   bigquery: {
     partitionBy: "DATE(data_inicio)",
