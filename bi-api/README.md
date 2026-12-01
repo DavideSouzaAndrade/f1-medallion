@@ -22,10 +22,10 @@ f1_stream.voltas / voltas_dlq  ───────────┘        └�
 | `GET /api/degradacao?session_key=&circuito=` | tempo médio por composto × idade do pneu | `gold_degradacao_pneu` |
 | `GET /api/comparativo/origem` | volume batch × stream | `vw_voltas_unificada` |
 | `GET /api/stream/resumo` | volume, latência p50/p95, DLQ por motivo, vazão por minuto | `f1_stream.voltas`, `voltas_dlq` |
-| `GET /api/stream/replays` | execuções do gerador vistas no stream | `f1_stream.voltas` |
+| `GET /api/stream/replays` | execuções do gerador vistas no stream: corrida, volta atual, e se ela é posterior ao treino do modelo | `f1_stream.voltas`, `silver_sessoes`, `silver_voltas` |
 | `GET /api/stream/eventos?desde=&limite=` | eventos ao vivo por polling (alternativa ao SSE) | `f1_stream.voltas` |
 | `GET /api/stream/sse` | eventos ao vivo por SSE | `f1_stream.voltas` |
-| `GET /api/previsto-real?session_key=&replay_id=` | previsto × real, MAE e viés | `f1_stream.voltas` |
+| `GET /api/previsto-real?session_key=&replay_id=` | previsto × real, MAE, viés e a diferença média de cada piloto | `f1_stream.voltas` |
 
 Documentação interativa em `/docs`.
 
@@ -80,6 +80,7 @@ bash deploy.sh                 # Cloud Run (DEMO=1: min-instances=1)
 | `CORS_ORIGINS` | `http://localhost:5173` | origens do front, separadas por vírgula. O `deploy.sh` já passa o localhost e as duas URLs do front de produção |
 | `STREAM_POLL_S` | `3` | ciclo da consulta que alimenta o SSE |
 | `CACHE_S` | `60` | cache do histórico (o stream nunca é cacheado) |
+| `MODELO_TREINADO_EM` | `2026-09-11` | corrida posterior a esta data é nova para o modelo; muda junto com o modelo em produção |
 | `BQ_MAX_BYTES` | 10 GB | teto de bytes lidos por consulta |
 | `MOCK_PREDICOES` | `1` | `0` simula a parte 2 (previsão nula) para testar o estado "aguardando" |
 

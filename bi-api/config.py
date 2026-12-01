@@ -29,6 +29,11 @@ STREAM_BUFFER = int(os.getenv("STREAM_BUFFER", "200"))   # eventos entregues a q
 # sem deixar uma execução encerrada parecendo viva por muito tempo.
 EM_CURSO_S = int(os.getenv("EM_CURSO_S", "120"))
 
+# Quando o modelo em produção foi treinado. Corrida posterior a esta data não estava no treino: é a
+# única em que o erro mostrado na tela mede previsão de verdade, e o front avisa qual é o caso.
+# Se um modelo novo for promovido, esta data muda junto.
+MODELO_TREINADO_EM = os.getenv("MODELO_TREINADO_EM", "2026-09-11")
+
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 
 # Dataset.tabela, como nos .sqlx do Dataform.

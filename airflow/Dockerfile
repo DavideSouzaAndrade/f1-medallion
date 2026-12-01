@@ -1,16 +1,22 @@
 # Airflow com o que as DAGs da frente B precisam chamar.
 #
-# Duas ferramentas que a imagem oficial nao traz:
+# Tres ferramentas que a imagem oficial nao traz:
 #
 #   gcloud  -- o subir.sh e o parar.sh falam com o Dataflow e o Cloud Run
 #              por linha de comando.
 #   Beam    -- lancar um job no Dataflow exige o SDK do Beam na maquina que
 #              lanca: e ele que empacota o pipeline e o envia.
+#   Dataform -- a DAG do lote recalcula Bronze, Silver e Gold por ele.
 #
 # O Beam vai num venv SEPARADO, em /opt/beam, e nao junto do Airflow. Os
 # dois fixam versoes de grpcio, protobuf e google-cloud-* e instalar um
 # sobre o outro quebra os dois. O subir.sh ja aceita a variavel PYTHON, que
 # e por onde a DAG aponta para esse venv.
+# O Dataform e um pacote de Node. Vem de um estagio a parte para a imagem
+# final receber so o executavel e o pacote, e nao o apt de Node inteiro.
+FROM node:20-bookworm-slim AS dataform
+RUN npm install --prefix /opt/dataform --no-audit --no-fund @dataform/cli@3.0.0
+
 FROM apache/airflow:2.10.5-python3.11
 
 USER root
@@ -59,3 +65,17 @@ USER airflow
 RUN pip install --no-cache-dir \
       "apache-airflow-providers-google>=10.21" \
       "apache-airflow-providers-http>=4.13"
+
+# O Dataform, por ultimo: as camadas de cima (gcloud, Beam) levam minutos e
+# a VM reconstroi a imagem ao ligar. Aqui no fim, ela as reaproveita.
+#
+# O npm vai junto porque o CLI baixa o @dataform/core na versao que o
+# workflow_settings.yaml pede, a cada compilacao.
+USER root
+COPY --from=dataform /usr/local/bin/node /usr/local/bin/node
+COPY --from=dataform /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+COPY --from=dataform /opt/dataform /opt/dataform
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s /opt/dataform/node_modules/.bin/dataform /usr/local/bin/dataform
+ENV DATAFORM=dataform
+USER airflow

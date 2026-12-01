@@ -355,8 +355,8 @@ de dar tudo certo na hora.
 | voltas aptas com previsão | **938 de 938** |
 | latência mediana, Pub/Sub → BigQuery, predição incluída | **1,70 s** |
 | latência p95 | 3,35 s |
-| erro do modelo (MAE) na corrida inteira | **1,13 s** sobre voltas de ~88 s (1,3%) |
+| erro do modelo (MAE) em corridas novas, circuito conhecido | **1,76 s** sobre voltas de ~95 s (1,9%); 1,13 s em Monza, que estava no treino |
 | mensagens por corrida | ~27.000, ~110/s no fator 30 |
 | mensagens por volta emitida | ~26 |
-| custo de uma rodada completa | ~US$ 0,04 |
+| custo de uma rodada completa | ~US$ 0,04 a 0,06 |
 | DirectRunner × Dataflow, latência mediana | 60 s × 4,15 s (**14×**) |

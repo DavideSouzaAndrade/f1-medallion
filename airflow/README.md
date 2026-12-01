@@ -8,6 +8,7 @@ o Dataflow cobra por hora de worker ligado.
 | DAG | Quando roda | O que faz |
 |---|---|---|
 | [`f1_pipeline_fim_a_fim`](dags/f1_pipeline.py) | sob demanda | o pipeline de ponta a ponta, do aquecimento ao drain |
+| [`f1_lote`](dags/f1_lote.py) | sob demanda | ingere as corridas novas e recalcula Bronze, Silver e Gold ([lote/README.md](../lote/README.md)) |
 | [`f1_saude_pipeline`](dags/f1_saude.py) | a cada 5 min | vigia as duas APIs e as quatro checagens do pipeline |
 
 A DAG de saúde **não exige stream ao vivo**. O painel de BI reprova por
@@ -258,10 +259,12 @@ primeiro boot e a escreve num `.env` que o Compose lê sozinho. O arquivo
 fica fora do repositório baixado (que é sobrescrito a cada provisionamento),
 então a sessão sobrevive a reinício e quem estava logado continua.
 
-**Localmente**, defina antes do `up`:
+**Localmente**, crie o mesmo `.env` uma vez (o git o ignora):
 
 ```bash
-export AIRFLOW_SECRET_KEY="$(openssl rand -hex 32)"
+cd airflow
+echo "AIRFLOW_SECRET_KEY=$(openssl rand -hex 32)" >> .env
+echo "GCLOUD_CONFIG=$HOME/.config/gcloud" >> .env
 docker compose up -d
 ```
 

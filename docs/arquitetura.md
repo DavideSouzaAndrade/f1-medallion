@@ -222,7 +222,7 @@ tempo: uma volta gravada às 23:00 estava em curso às 23:00 e é histórico às
 
 ## Orquestração
 
-Airflow containerizado numa VM `e2-medium`, com duas DAGs:
+Airflow containerizado numa VM `e2-medium`, com três DAGs:
 
 **`f1_pipeline_fim_a_fim`** (sob demanda) — aquece a API, sobe o Dataflow,
 espera os workers, dispara o replay, verifica a saúde, drena o job.
@@ -234,6 +234,11 @@ Duas arestas vêm de medição, não de preferência:
   timeout de leitura do Dataflow é 10 s.
 - **Subir o Dataflow antes do gerador.** A assinatura retém mensagens, mas
   o backlog entregue de uma vez passa da carência e degrada a média de gap.
+
+**`f1_lote`** (sob demanda) — ingere as corridas novas, recalcula Bronze,
+Silver e Gold com as verificações de qualidade de cada camada, e confere o
+resultado contra uma foto de antes. Não retreina o modelo: trocar o modelo em
+uso é decisão, não rotina. Detalhes em [`lote/README.md`](../lote/README.md).
 
 **`f1_saude_pipeline`** (a cada 5 min) — vigia as duas APIs e as quatro
 checagens do pipeline. Não exige stream ao vivo: cobrar frescor de minutos
@@ -263,9 +268,47 @@ Corrida completa, 111 minutos, reproduzida a fator 10 (~14 min de replay):
 | voltas aptas / com previsão | **938 / 938** |
 | latência mediana, Pub/Sub → BigQuery (predição inclusa) | **1,70 s** |
 | latência p95 | 3,35 s |
-| erro do modelo (MAE) | **1,13 s** sobre voltas de ~88 s (1,3%) |
+| erro do modelo (MAE) nesta corrida, que estava no treino | 1,13 s sobre voltas de ~88 s; em corridas novas, 1,76 s (abaixo) |
 | DLQ | 265 mensagens injetadas, 4 motivos, nenhum evento perdido |
-| custo de uma execução completa | ~US$ 0,06 |
+| custo de uma execução completa | ~US$ 0,04 a 0,06 |
+
+### O erro do modelo em corridas que ele não viu
+
+O modelo foi treinado em 11/09/2026, e as corridas usadas nos testes do
+streaming (Monza, Suzuka, Montreal) estavam no treino: o erro delas é
+otimista. Em 01/12/2026 o lote trouxe as corridas seguintes, e o mesmo modelo
+foi aplicado a elas com `ML.PREDICT` (variáveis da Gold, do lote):
+
+| corrida (2026) | voltas | MAE | tendência (real − previsto) |
+|---|---:|---:|---:|
+| Baku | 817 | 1,25 s | +0,26 s |
+| Singapura | 1.152 | 1,65 s | −0,07 s |
+| Austin | 1.063 | 1,82 s | +1,67 s |
+| Cidade do México | 1.116 | 1,86 s | −1,64 s |
+| Interlagos | 843 | 2,11 s | +2,04 s |
+| Las Vegas | 846 | 1,84 s | +1,82 s |
+| **circuitos conhecidos** | **5.837** | **1,76 s** | — |
+| Madring, circuito inédito | 1.037 | 8,82 s | +8,82 s |
+| Kuala Lumpur, circuito inédito | 777 | 17,27 s | +17,27 s |
+
+Nas corridas de 2026 que estavam no treino o MAE é 1,60 s, então em circuito
+conhecido o modelo generaliza (1,76 s em voltas de ~95 s, 1,9%). Em circuito
+inédito não: o nome do circuito é uma variável categórica, e para um nome novo
+o modelo não tem de onde tirar o tempo-base da pista. É o argumento concreto
+para o retreino depois de cada lote.
+
+No streaming o resultado é o mesmo. Las Vegas reproduzida ponta a ponta em
+01/12/2026, com o `f1_lote` rodando ao mesmo tempo no fim da corrida:
+
+| medida | valor |
+|---|---|
+| voltas gravadas / da corrida | **989 / 989**, sem duplicata |
+| voltas completas iguais ao lote em tempo, composto, temperatura, idade do pneu e stint | **983 / 983** |
+| idem, entrada no box / gap médio à frente | 982 / 970 de 983 |
+| voltas aptas / com previsão | **847 / 847** |
+| latência mediana / p95 | **1,70 s** / 3,28 s (8 voltas acima de 5 s, máximo de 30 s) |
+| erro do modelo (MAE), previsão feita ao vivo | **1,87 s** (1,84 s com as variáveis do lote) |
+| DLQ | 270 mensagens injetadas, nos 4 motivos |
 
 E uma comparação que vale como lição:
 

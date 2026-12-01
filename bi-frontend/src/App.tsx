@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Saude as DadosSaude } from "./api";
+import { Replay, Saude as DadosSaude } from "./api";
 import { Faixa, Selo } from "./components/ui";
+import { fmtQuando } from "./format";
 import { EstadoConexao, useApi, useAoVivo } from "./hooks";
 import AoVivo from "./pages/AoVivo";
 import Historico from "./pages/Historico";
@@ -40,34 +41,62 @@ function useTema() {
   return { escuro, alternar: () => setTema(escuro ? "light" : "dark") };
 }
 
+/** O que está na pista, visível em todas as abas. */
+function Pista({ replays }: { replays: Replay[] | null }) {
+  const atual = replays?.find((r) => r.em_curso);
+  if (atual) {
+    const pct = atual.volta_final && atual.volta_atual ? Math.min(100, (100 * atual.volta_atual) / atual.volta_final) : null;
+    return (
+      <div className="pista ativa">
+        <span><i />Na pista: <b>{atual.nome_evento ?? atual.circuito ?? atual.session_key}</b></span>
+        {pct != null && <span>volta <b>{atual.volta_atual}</b> de {atual.volta_final}</span>}
+      </div>
+    );
+  }
+  const ultimo = replays?.[0];
+  return (
+    <div className="pista">
+      <span>{ultimo
+        ? <>Última na pista: <b>{ultimo.nome_evento ?? ultimo.circuito}</b>, {fmtQuando(ultimo.ultimo_evento)}</>
+        : "Nenhuma corrida na pista"}</span>
+    </div>
+  );
+}
+
 export default function App() {
   const [aba, setAba] = useState<Aba>(abaInicial);
   const vivo = useAoVivo();                 // uma conexão SSE para o app todo
   const saude = useApi<DadosSaude>("/api/health", {}, 15000);
+  const replays = useApi<Replay[]>("/api/stream/replays", {}, 15000);
   const tema = useTema();
 
   useEffect(() => { window.location.hash = aba; }, [aba]);
   const conexao = ROTULO_CONEXAO[vivo.conexao];
 
   return (
-    <div className="app">
+    <>
       <div className="topo">
-        <h1>F1 · BI de voltas</h1>
-        <div className="direita">
-          <Selo tipo={conexao.tipo}>{conexao.texto}</Selo>
-          <button className="btn" onClick={tema.alternar} aria-label="Alternar tema claro/escuro">
-            {tema.escuro ? "☀ Claro" : "☾ Escuro"}
-          </button>
+        <div className="miolo">
+          <h1>F1 <span>Medallion</span></h1>
+          <Pista replays={replays.dados} />
+          <div className="direita">
+            <Selo tipo={conexao.tipo}>{conexao.texto}</Selo>
+            <button className="btn" onClick={tema.alternar} aria-label="Alternar tema claro/escuro">
+              {tema.escuro ? "☀ Claro" : "☾ Escuro"}
+            </button>
+          </div>
         </div>
+        <div role="tablist" className="abas miolo">
+          {ABAS.map((a) => (
+            <button key={a.id} role="tab" className="aba" aria-selected={aba === a.id} onClick={() => setAba(a.id)}>
+              {a.rotulo}
+            </button>
+          ))}
+        </div>
+        <div className="zebra" aria-hidden />
       </div>
 
-      <div role="tablist" className="abas">
-        {ABAS.map((a) => (
-          <button key={a.id} role="tab" className="aba" aria-selected={aba === a.id} onClick={() => setAba(a.id)}>
-            {a.rotulo}
-          </button>
-        ))}
-      </div>
+      <div className="app">
 
       {saude.erro && !saude.dados && <Faixa tipo="erro" onRetry={saude.recarregar}>{saude.erro}</Faixa>}
       {saude.dados?.modo === "mock" && (
@@ -80,6 +109,7 @@ export default function App() {
         {aba === "previsto" && <PrevistoReal />}
         {aba === "saude" && <Saude />}
       </main>
-    </div>
+      </div>
+    </>
   );
 }

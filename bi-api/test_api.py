@@ -167,3 +167,20 @@ def test_pipeline_status_predicoes_pendentes_nao_derrubam(client, monkeypatch):
     r = client.get("/api/pipeline/status")
     assert r.status_code == 200
     assert {c["nome"]: c["estado"] for c in r.json()["checagens"]}["predicoes"] == "pendente"
+
+
+def test_ranking_por_piloto_usa_a_execucao_inteira(client):
+    import time
+    time.sleep(0.8)
+    pr = client.get("/api/previsto-real", params={"limite": 1}).json()
+    assert len(pr["pares"]) == 1                        # o limite corta os pares...
+    assert sum(p["voltas"] for p in pr["por_piloto"]) == pr["metricas"]["voltas"] > 1   # ...e não o ranking
+    difs = [p["diferenca_media_s"] for p in pr["por_piloto"]]
+    assert difs == sorted(difs, reverse=True)           # pior que o previsto primeiro
+    # real − previsto: o sinal oposto do viés, que é previsto − real
+    media = sum(p["diferenca_media_s"] * p["voltas"] for p in pr["por_piloto"]) / pr["metricas"]["voltas"]
+    assert media == pytest.approx(-pr["metricas"]["vies_s"], abs=2e-3)
+
+
+def test_duracao_legivel():
+    assert [main._duracao(s) for s in (45, 300, 7200, 2093064)] == ["45 s", "5 min", "2 h", "24 dias"]

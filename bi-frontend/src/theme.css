@@ -2,6 +2,7 @@
    s1..s3 passam em todos os pares, claro e escuro; batch = s1 e stream = s2 em todo o app. */
 :root {
   color-scheme: light;
+  --largo: "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --bg: #f9f9f7;
   --surface: #fcfcfb;
   --ink: #0b0b0b;
@@ -23,6 +24,19 @@
   --critical: #d03b3b;
   --critical-bg: #fde8e8;
   --hover: rgba(11, 11, 11, 0.05);
+  /* Diferença para o previsto: vermelho = mais lento, azul = mais rápido (par divergente, com sinal no texto) */
+  --lento: #d0432f;
+  --rapido: #2a78d6;
+  /* Pneus (cores da Pirelli): linha e bloco; --anel é o desenho do pneu, igual nos dois temas */
+  --pneu-soft: #d0232b; --pneu-medium: #b98000; --pneu-hard: #85837c; --pneu-intermediate: #1f8f47; --pneu-wet: #2468c9;
+  /* Linha fina precisa de contraste; bloco grande, com a letra dentro, pode usar o tom de verdade */
+  --bloco-medium: #ecb91a; --bloco-hard: #c9c6bd;
+  --tinta-soft: #fff; --tinta-medium: #0b0b0b; --tinta-hard: #0b0b0b; --tinta-intermediate: #fff; --tinta-wet: #fff;
+  --anel-soft: #f0404a; --anel-medium: #f2c11d; --anel-hard: #f4f2ee; --anel-intermediate: #35b862; --anel-wet: #4b8ef0;
+  /* Equipes, escurecidas para ler no fundo claro */
+  --eq-mclaren: #d96a00; --eq-ferrari: #c8102e; --eq-mercedes: #008f7d; --eq-redbull: #1e4fa3; --eq-aston: #1a6b5c;
+  --eq-alpine: #d1569b; --eq-williams: #1f7fd0; --eq-haas: #77787b; --eq-rb: #5a6fe0; --eq-sauber: #2f9b2f;
+  --eq-audi: #9b1b30; --eq-cadillac: #8a7346;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -45,6 +59,14 @@
     --warning-ink: #f3d27a;
     --critical-bg: #3b1616;
     --hover: rgba(255, 255, 255, 0.06);
+    --lento: #e5604c;
+    --rapido: #3987e5;
+    --bloco-medium: #f2c11d; --bloco-hard: #e8e6e1;
+  --pneu-soft: #f0404a; --pneu-medium: #f2c11d; --pneu-hard: #e8e6e1; --pneu-intermediate: #35b862; --pneu-wet: #4b8ef0;
+    --tinta-soft: #0b0b0b; --tinta-medium: #0b0b0b; --tinta-hard: #0b0b0b; --tinta-intermediate: #0b0b0b; --tinta-wet: #0b0b0b;
+    --eq-mclaren: #ff8a1f; --eq-ferrari: #f0384f; --eq-mercedes: #27e0c4; --eq-redbull: #5a8fe6; --eq-aston: #2fae98;
+    --eq-alpine: #ff87bc; --eq-williams: #64c4ff; --eq-haas: #b6babd; --eq-rb: #8c9bff; --eq-sauber: #52e252;
+    --eq-audi: #d14a62; --eq-cadillac: #cdb88a;
   }
 }
 :root[data-theme="dark"] {
@@ -67,6 +89,14 @@
   --warning-ink: #f3d27a;
   --critical-bg: #3b1616;
   --hover: rgba(255, 255, 255, 0.06);
+  --lento: #e5604c;
+  --rapido: #3987e5;
+  --bloco-medium: #f2c11d; --bloco-hard: #e8e6e1;
+  --pneu-soft: #f0404a; --pneu-medium: #f2c11d; --pneu-hard: #e8e6e1; --pneu-intermediate: #35b862; --pneu-wet: #4b8ef0;
+  --tinta-soft: #0b0b0b; --tinta-medium: #0b0b0b; --tinta-hard: #0b0b0b; --tinta-intermediate: #0b0b0b; --tinta-wet: #0b0b0b;
+  --eq-mclaren: #ff8a1f; --eq-ferrari: #f0384f; --eq-mercedes: #27e0c4; --eq-redbull: #5a8fe6; --eq-aston: #2fae98;
+  --eq-alpine: #ff87bc; --eq-williams: #64c4ff; --eq-haas: #b6babd; --eq-rb: #8c9bff; --eq-sauber: #52e252;
+  --eq-audi: #d14a62; --eq-cadillac: #cdb88a;
 }
 
 * { box-sizing: border-box; }
@@ -79,19 +109,44 @@ body {
 h1, h2, h3, p { margin: 0; }
 button, select { font: inherit; color: inherit; }
 
-.app { max-width: 1240px; margin: 0 auto; padding: 0 16px 48px; }
+.app { max-width: 1360px; margin: 0 auto; padding: 20px 16px 48px; }
 
-/* Cabeçalho */
-.topo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0 8px; }
-.topo h1 { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+/* Cabeçalho: asfalto e zebra, igual nos dois temas. É a única superfície escura do tema claro. */
+.topo { background: #17171a; color: #f4f2ee; position: sticky; top: 0; z-index: 5; }
+.topo .miolo { max-width: 1360px; margin: 0 auto; padding: 0 16px; }
+.topo .miolo:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; padding-top: 12px; padding-bottom: 4px; }
+.topo h1 { font: 800 italic 21px/1 var(--largo); letter-spacing: -0.02em; }
+.topo h1 span { font-weight: 400; color: #b9b6ae; }
 .topo .direita { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-.abas { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; }
+.topo .selo, .topo .btn { background: transparent; color: #d8d5cd; border-color: #3a3a3f; }
+.topo .btn:hover { background: #2a2a2e; }
+.topo .selo.ok i { background: #35b862; }
+.pista { display: flex; gap: 4px 18px; flex-wrap: wrap; align-items: baseline; color: #b9b6ae; font-size: 13px; }
+.pista b { color: #f4f2ee; font-weight: 650; }
+.pista.ativa i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #f0404a; margin-right: 8px; animation: pulso 1.6s infinite; }
+@keyframes pulso { 50% { opacity: 0.25; } }
+.zebra { height: 6px; background: repeating-linear-gradient(90deg, #d0232b 0 26px, #f4f2ee 26px 52px); border-bottom: 1px solid #17171a; }
+.abas { display: flex; gap: 4px; overflow-x: auto; }
 .aba {
-  background: none; border: 0; padding: 10px 14px; cursor: pointer; color: var(--ink-2);
-  border-bottom: 2px solid transparent; white-space: nowrap; font-weight: 500;
+  background: none; border: 0; padding: 10px 14px; cursor: pointer; color: #b9b6ae;
+  border-bottom: 3px solid transparent; white-space: nowrap; font-weight: 550;
 }
-.aba:hover { background: var(--hover); }
-.aba[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.abas .aba:first-child { margin-left: -14px; }
+.aba:hover { color: #f4f2ee; }
+.aba[aria-selected="true"] { color: #f4f2ee; border-bottom-color: #f4f2ee; }
+.secao { font-size: 15px; font-weight: 650; margin: 8px 0 12px; }
+
+/* De que corrida a tela está falando */
+.cabeca { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 12px; }
+.cabeca > div { margin-right: auto; }
+.cabeca h2 { font: 750 28px/1.15 var(--largo); letter-spacing: -0.02em; }
+.cabeca h2 small { font-weight: 450; font-size: 18px; color: var(--ink-2); margin-left: 6px; }
+.cabeca p { color: var(--ink-2); }
+.estado { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; padding: 4px 12px; border-radius: 4px; background: var(--hover); }
+.estado i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.estado.ativo { background: var(--critical-bg); }
+.estado.ativo i { background: var(--critical); animation: pulso 1.6s infinite; }
+@media (prefers-reduced-motion: reduce) { .estado.ativo i, .pista.ativa i { animation: none; } }
 .aba:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 
 /* Faixas de aviso (simulado, erro, sem dados) */
@@ -104,7 +159,7 @@ button, select { font: inherit; color: inherit; }
 /* Selos: sempre ícone + texto, nunca só cor */
 .selo { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 10px;
         border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }
-.selo i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.selo i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); }
 .selo.batch i { background: var(--batch); }
 .selo.stream i { background: var(--stream); }
 .selo.ok i { background: var(--good); }
@@ -113,14 +168,20 @@ button, select { font: inherit; color: inherit; }
 
 /* Layout */
 .grade { display: grid; gap: 16px; }
-.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 16px; }
+/* Números: uma faixa só, com divisórias, em vez de um cartão por número */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 16px;
+        border-top: 2px solid var(--ink); border-bottom: 1px solid var(--border); }
+.lateral { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); align-items: start; }
+@media (max-width: 900px) { .lateral { grid-template-columns: minmax(0, 1fr); } }
 .dois { grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
-.cartao { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+.cartao { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; min-width: 0; }
 .cartao header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; }
 .cartao h2 { font-size: 15px; font-weight: 650; }
 .cartao .sub { color: var(--ink-2); font-size: 13px; }
 .cartao .acoes { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.kpi { padding: 12px 16px; }
+.kpi + .kpi { border-left: 1px solid var(--border); }
+.kpi:first-child { padding-left: 0; }
 .kpi .rotulo { color: var(--ink-2); font-size: 12px; }
 .kpi .valor { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; margin: 2px 0; }
 .kpi .detalhe { color: var(--muted); font-size: 12px; }
@@ -170,3 +231,60 @@ tr.nova { animation: destaque 1.6s ease-out; }
 .progresso progress::-webkit-progress-bar { background: var(--hover); border-radius: 4px; }
 .progresso progress::-webkit-progress-value { background: var(--stream); border-radius: 4px; }
 .progresso progress::-moz-progress-bar { background: var(--stream); border-radius: 4px; }
+
+.apagado { color: var(--muted); font-size: 12px; }
+button.nu { background: none; border: 0; padding: 0; cursor: pointer; }
+.filtros label.marcar { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; align-self: end; padding-bottom: 8px; }
+.filtros select { max-width: 100%; }
+.cartao .chips { margin-bottom: 8px; }
+.chip { opacity: 0.6; border-radius: 4px; padding: 3px 9px 3px 7px; }
+.chip[aria-pressed="true"], .chip:hover { opacity: 1; }
+.selo { border-radius: 4px; }
+
+/* Piloto: barra com a cor da equipe ao lado da sigla, como na torre de tempos da transmissão */
+.tag-piloto { display: inline-flex; align-items: center; gap: 7px; vertical-align: middle; line-height: 1; }
+.chip .tag-piloto i, .legenda .tag-piloto i, .tag-piloto i { width: 4px; height: 15px; border-radius: 1px; flex: none; }
+.tag-piloto b { font-weight: 650; letter-spacing: 0.02em; min-width: 2.4em; text-align: left; }
+.pneu { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.pneu svg { display: block; }
+.pneu .idade { color: var(--ink-2); font-size: 12px; min-width: 1.4em; }
+/* A cor fica na marca ao lado; o texto usa a tinta do texto */
+.dif { font-weight: 650; display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
+.dif::before { content: ""; width: 8px; height: 8px; border-radius: 2px; }
+.dif.lento::before { background: var(--lento); }
+.dif.rapido::before { background: var(--rapido); }
+
+.torre tbody tr { cursor: pointer; }
+.torre tbody tr:hover { background: var(--hover); }
+.torre tbody tr[aria-selected="true"] { background: var(--hover); box-shadow: inset 3px 0 0 var(--ink); }
+.torre tr.atras { opacity: 0.45; }
+.torre td { padding-top: 4px; padding-bottom: 4px; }
+
+.ranking-eixo { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; padding: 0 100px 4px 58px; }
+.ranking { list-style: none; margin: 0; padding: 0; }
+.ranking button { display: grid; grid-template-columns: 50px 1fr 64px 36px; align-items: center; gap: 8px; width: 100%;
+                  background: none; border: 0; padding: 4px 0; cursor: pointer; border-radius: 4px; }
+.ranking button:hover, .ranking button[aria-pressed="true"] { background: var(--hover); }
+.ranking button[aria-pressed="true"] { box-shadow: inset 3px 0 0 var(--ink); }
+.ranking button[aria-pressed="true"] .tag-piloto { margin-left: 8px; }
+.ranking .trilho { position: relative; height: 14px; }
+.ranking .trilho::before { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--axis); }
+.ranking .trilho i { position: absolute; top: 0; bottom: 0; }
+.ranking .trilho i.lento { left: calc(50% + 1px); background: var(--lento); border-radius: 0 4px 4px 0; }
+.ranking .trilho i.rapido { right: 50%; background: var(--rapido); border-radius: 4px 0 0 4px; }
+.ranking .valor { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ranking .n { text-align: right; }
+.ranking .pouco { opacity: 0.5; }
+
+.estrategia .linha { display: grid; grid-template-columns: 56px 1fr; align-items: center; }
+.estrategia .faixa-voltas { position: relative; height: 14px; margin: 1.5px 0; }
+.estrategia .trecho { position: absolute; top: 0; bottom: 0; border-radius: 2px; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; }
+.estrategia .eixo .faixa-voltas span { position: absolute; transform: translateX(-50%); color: var(--muted); font-size: 12px; }
+.legenda { align-items: center; }
+.legenda .pneu svg { width: 16px; height: 16px; }
+@media (max-width: 700px) {
+  .filtros label { max-width: 100%; min-width: 0; }
+  .cartao { overflow-x: auto; }
+  .ranking-eixo { padding-right: 0; }
+  td, th { padding-left: 6px; padding-right: 6px; }
+}
