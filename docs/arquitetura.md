@@ -283,7 +283,7 @@ foi aplicado a elas com `ML.PREDICT` (variáveis da Gold, do lote):
 |---|---:|---:|---:|
 | Baku | 817 | 1,25 s | +0,26 s |
 | Singapura | 1.152 | 1,65 s | −0,07 s |
-| Austin | 1.063 | 1,82 s | +1,67 s |
+| Austin | 1.063 | 1,81 s | +1,67 s |
 | Cidade do México | 1.116 | 1,86 s | −1,64 s |
 | Interlagos | 843 | 2,11 s | +2,04 s |
 | Las Vegas | 846 | 1,84 s | +1,82 s |

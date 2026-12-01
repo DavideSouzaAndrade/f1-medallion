@@ -8,7 +8,10 @@ config {
     origem: "'batch' para a silver_voltas, carregada pelo Dataform; 'stream' para f1_stream.voltas, gravada continuamente pelo Dataflow.",
     _ts_processamento: "Quando a linha foi processada: no batch, a execucao da Silver; no stream, a passagem pelo Dataflow.",
     evento_id: "So no stream. Nulo no batch.",
-    replay_id: "So no stream: a execucao do gerador que publicou o evento. Nulo no batch."
+    replay_id: "So no stream: a execucao do gerador que publicou o evento. Nulo no batch.",
+    tempo_previsto_s: "So no stream: a previsao que o Dataflow pediu a API no Cloud Run no momento em que a volta passou. Nula em volta inapta ao modelo e no batch.",
+    modelo_versao: "So no stream: a versao do modelo que fez a previsao.",
+    fonte: "So no stream: de onde a mensagem veio, 'replay' ou 'openf1' (feed ao vivo)."
   }
 }
 
@@ -21,11 +24,17 @@ config {
 -- Fica em f1_silver e nao em f1_gold porque o grao e o da silver_voltas,
 -- uma linha por (sessao, piloto, volta), sem agregacao.
 --
--- So entram as colunas que existem dos dois lados. As de diagnostico da
--- Silver (volta_limpa, razao_mediana_sessao) dependem da sessao inteira e
--- nao existem para um evento que acabou de chegar; as do stream
--- (latencia_ms, apto_modelo) nao existem no batch. Quem precisar delas le
--- a tabela de origem.
+-- Os dados da volta sao so os que existem dos dois lados. As colunas de
+-- diagnostico da Silver (volta_limpa, razao_mediana_sessao) dependem da
+-- sessao inteira e nao existem para um evento que acabou de chegar; as do
+-- stream (latencia_ms, apto_modelo) nao existem no batch. Quem precisar
+-- delas le a tabela de origem.
+--
+-- A excecao e a previsao (tempo_previsto_s, modelo_versao, fonte): so o
+-- stream a tem, mas ela e o resultado do projeto, e e aqui que o dado
+-- enriquecido ao vivo entra na Silver. O lote nao preve: ele recalcula o
+-- valor REAL. Previsto ao vivo x real definitivo sai do encontro dos dois
+-- (consultas/02_previsao_ao_vivo_x_lote.sql).
 --
 -- Num replay a mesma volta aparece duas vezes, uma em cada origem: o
 -- gerador reproduz uma corrida que ja esta na Silver. Nao e duplicata, e o
@@ -62,7 +71,10 @@ SELECT
   chuva,
   _data_processamento_silver  AS _ts_processamento,
   CAST(NULL AS STRING)        AS evento_id,
-  CAST(NULL AS STRING)        AS replay_id
+  CAST(NULL AS STRING)        AS replay_id,
+  CAST(NULL AS FLOAT64)       AS tempo_previsto_s,
+  CAST(NULL AS STRING)        AS modelo_versao,
+  CAST(NULL AS STRING)        AS fonte
 FROM ${ref("silver_voltas")}
 
 UNION ALL
@@ -89,5 +101,8 @@ SELECT
   chuva,
   _ts_processamento,
   evento_id,
-  replay_id
+  replay_id,
+  tempo_previsto_s,
+  modelo_versao,
+  fonte
 FROM stream_deduplicado

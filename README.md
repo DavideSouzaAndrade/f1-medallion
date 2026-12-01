@@ -92,6 +92,7 @@ vigia a saúde e drena o job no fim.
 ├── definitions/   SQL do Dataform: bronze, silver, gold, ml e stream
 ├── includes/      catálogo dos endpoints usado pelo Dataform
 ├── lote/          corridas novas e reprocessamento: ingestão, Dataform e conferência
+├── consultas/     consultas finais no BigQuery, prontas para o console
 ├── producer/      gerador de eventos: replay de corrida no Pub/Sub
 ├── streaming/     pipeline Dataflow: monta a volta, chama a predição, grava no BigQuery
 ├── airflow/       orquestração: DAGs e o Airflow containerizado
@@ -116,6 +117,7 @@ vigia a saúde e drena o job no fim.
 | [docs/caso-carencia-reordenacao.md](docs/caso-carencia-reordenacao.md) | Os bugs de ordenação achados no streaming, a comparação Mac M4 × Dataflow e as otimizações |
 | [streaming/README.md](streaming/README.md) | O pipeline atual: como rodar, as decisões e os resultados medidos |
 | [lote/README.md](lote/README.md) | O reprocessamento em lote: como rodar, segurar uma corrida e as armadilhas |
+| [consultas/README.md](consultas/README.md) | As consultas finais no BigQuery e a tela do BI a que cada uma corresponde |
 | [airflow/README.md](airflow/README.md) | A orquestração, a receita da VM e por que não Cloud Composer |
 | [docs/bastidores/](docs/bastidores/README.md) | Registros internos da equipe: planos, passagens entre frentes, roteiro da apresentação |
 
