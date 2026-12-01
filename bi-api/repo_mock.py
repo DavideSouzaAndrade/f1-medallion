@@ -29,11 +29,11 @@ SESSOES = {
 SESSAO_AO_VIVO = 11361
 
 PILOTOS = [  # numero, sigla, nome, equipe, ritmo (s por volta, relativo)
-    (1, "VER", "Piloto Simulado 1", "Equipe A", -0.30),
-    (4, "NOR", "Piloto Simulado 2", "Equipe B", -0.10),
-    (16, "LEC", "Piloto Simulado 3", "Equipe C", 0.00),
-    (44, "HAM", "Piloto Simulado 4", "Equipe C", 0.15),
-    (63, "RUS", "Piloto Simulado 5", "Equipe D", 0.25),
+    (1, "VER", "Piloto Simulado 1", "Red Bull Racing", -0.30),
+    (4, "NOR", "Piloto Simulado 2", "McLaren", -0.10),
+    (16, "LEC", "Piloto Simulado 3", "Ferrari", 0.00),
+    (44, "HAM", "Piloto Simulado 4", "Ferrari", 0.15),
+    (63, "RUS", "Piloto Simulado 5", "Mercedes", 0.25),
 ]
 _PILOTO = {p[0]: p for p in PILOTOS}
 COMPOSTO_OFFSET = {"SOFT": -0.5, "MEDIUM": 0.0, "HARD": 0.4}
@@ -139,7 +139,7 @@ class RepoMock:
             self._eventos[k] = {
                 **volta, "evento_id": f"mock-{k:06d}", "replay_id": f"replay-mock-{replay + 1}",
                 "ts_evento": ts, "ts_processamento": ts + timedelta(milliseconds=latencia),
-                "piloto": _PILOTO[drv][1], "year": 2026, "circuito": SESSOES[SESSAO_AO_VIVO][1],
+                "piloto": _PILOTO[drv][1], "equipe": _PILOTO[drv][3], "year": 2026, "circuito": SESSOES[SESSAO_AO_VIVO][1],
                 "apto_modelo": apto, "latencia_ms": latencia, "tempo_previsto_s": prevista,
                 "modelo_versao": "f1-degradacao-pneu@v1" if prevista else None}
         return self._eventos[k]
@@ -185,6 +185,8 @@ class RepoMock:
                  "aptos_modelo": sum(e["apto_modelo"] for e in es),
                  "com_predicao": sum(e["tempo_previsto_s"] is not None for e in es),
                  "voltas_na_corrida": SESSOES[SESSAO_AO_VIVO][4] * len(PILOTOS),
+                 "volta_atual": max(e["lap_number"] for e in es), "volta_final": SESSOES[SESSAO_AO_VIVO][4],
+                 "nome_evento": SESSOES[SESSAO_AO_VIVO][0], "fora_do_treino": False,
                  "fonte": "replay",
                  "em_curso": (datetime.now(timezone.utc) - es[-1]["ts_evento"]).total_seconds()
                              <= EM_CURSO_S}
@@ -198,9 +200,16 @@ class RepoMock:
                   "erro_s": round(e["tempo_previsto_s"] - e["duracao_s"], 3)}
                  for e in evs if e["tempo_previsto_s"] is not None]
         erros = [p["erro_s"] for p in pares]
+        difs: dict[int, list[float]] = {}
+        for p in pares:
+            difs.setdefault(p["driver_number"], []).append(-p["erro_s"])
+        por_piloto = [{"driver_number": n, "piloto": _PILOTO[n][1], "equipe": _PILOTO[n][3], "voltas": len(d),
+                       "diferenca_media_s": round(sum(d) / len(d), 3),
+                       "mae_s": round(sum(map(abs, d)) / len(d), 3)} for n, d in difs.items()]
         return {"metricas": {"voltas": len(pares),
                              "mae_s": round(sum(map(abs, erros)) / len(erros), 3) if erros else None,
                              "vies_s": round(sum(erros) / len(erros), 3) if erros else None},
+                "por_piloto": sorted(por_piloto, key=lambda d: -d["diferenca_media_s"]),
                 "pares": pares[-limite:],
                 "aguardando_predicao": sum(e["apto_modelo"] and e["tempo_previsto_s"] is None for e in evs)}
 

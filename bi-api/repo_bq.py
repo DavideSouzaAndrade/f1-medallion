@@ -150,7 +150,7 @@ class RepoBigQuery:
         return self._rodar(f"""
             WITH v AS ({_stream_dedup("TRUE")}),
             totais AS (
-              SELECT session_key, COUNT(*) AS voltas_na_corrida
+              SELECT session_key, COUNT(*) AS voltas_na_corrida, MAX(lap_number) AS volta_final
               FROM {_tabela(cfg.T_SILVER_VOLTAS)}
               WHERE session_key IN (SELECT DISTINCT session_key FROM v)
               GROUP BY session_key)
@@ -159,6 +159,10 @@ class RepoBigQuery:
                    COUNTIF(v.apto_modelo) AS aptos_modelo,
                    COUNTIF(v.tempo_previsto_s IS NOT NULL) AS com_predicao,
                    ANY_VALUE(t.voltas_na_corrida) AS voltas_na_corrida,
+                   MAX(v.lap_number) AS volta_atual,
+                   ANY_VALUE(t.volta_final) AS volta_final,
+                   ANY_VALUE(s.nome_evento) AS nome_evento,
+                   ANY_VALUE(s.data_inicio_agendada) > TIMESTAMP(@treinado_em, "UTC") AS fora_do_treino,
                    -- Procedência: vem da linha, porque é propriedade dela.
                    -- Linha antiga, de antes da coluna existir, é replay:
                    -- nunca houve feed ao vivo neste projeto.
@@ -169,9 +173,12 @@ class RepoBigQuery:
                    TIMESTAMP_DIFF(CURRENT_TIMESTAMP(), MAX(v.ts_evento), SECOND)
                      <= @em_curso_s AS em_curso
             FROM v LEFT JOIN totais t USING (session_key)
+            LEFT JOIN (SELECT session_key, nome_evento, data_inicio_agendada
+                       FROM {_tabela(cfg.T_SESSOES)}) s USING (session_key)
             GROUP BY v.replay_id, v.session_key
             ORDER BY ultimo_evento DESC LIMIT 20""",
-            [_p("em_curso_s", "INT64", cfg.EM_CURSO_S)])
+            [_p("em_curso_s", "INT64", cfg.EM_CURSO_S),
+             _p("treinado_em", "STRING", cfg.MODELO_TREINADO_EM)])
 
     def eventos_stream(self, desde: Optional[datetime], limite: int) -> list[dict]:
         """Eventos em ordem crescente de processamento.
@@ -190,7 +197,7 @@ class RepoBigQuery:
             WITH v AS ({_stream_dedup(poda)})
             SELECT v.evento_id, v.replay_id, v.ts_evento, v._ts_processamento AS ts_processamento,
                    v.session_key, v.driver_number,
-                   COALESCE(p.sigla, CAST(v.driver_number AS STRING)) AS piloto,
+                   COALESCE(p.sigla, CAST(v.driver_number AS STRING)) AS piloto, p.equipe,
                    v.lap_number, v.year, v.circuito, v.composto, v.idade_pneu, v.duracao_s,
                    v.setor_1_s, v.setor_2_s, v.setor_3_s, v.eh_saida_box, v.eh_entrada_box,
                    v.apto_modelo, v.latencia_ms, v.tempo_previsto_s, v.modelo_versao
@@ -226,5 +233,19 @@ class RepoBigQuery:
             WHERE v.tempo_previsto_s IS NOT NULL AND v.duracao_s IS NOT NULL
             ORDER BY v.ts_evento DESC
             LIMIT @limite""", params)
+        por_piloto = self._rodar(f"""
+            WITH v AS ({_stream_dedup(filtro)})
+            SELECT v.driver_number,
+                   COALESCE(ANY_VALUE(p.sigla), CAST(v.driver_number AS STRING)) AS piloto,
+                   ANY_VALUE(p.equipe) AS equipe,
+                   COUNT(*) AS voltas,
+                   ROUND(AVG(v.duracao_s - v.tempo_previsto_s), 3) AS diferenca_media_s,
+                   ROUND(AVG(ABS(v.duracao_s - v.tempo_previsto_s)), 3) AS mae_s
+            FROM v
+            LEFT JOIN {_tabela(cfg.T_PILOTOS)} p
+              ON p.session_key = v.session_key AND p.driver_number = v.driver_number
+            WHERE v.tempo_previsto_s IS NOT NULL AND v.duracao_s IS NOT NULL
+            GROUP BY v.driver_number
+            ORDER BY diferenca_media_s DESC""", params[:2])
         return {"metricas": {k: metricas[k] for k in ("voltas", "mae_s", "vies_s")},
-                "pares": pares[::-1], "aguardando_predicao": metricas["aguardando_predicao"]}
+                "por_piloto": por_piloto, "pares": pares[::-1], "aguardando_predicao": metricas["aguardando_predicao"]}

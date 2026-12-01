@@ -94,6 +94,12 @@ class Replay(BaseModel):
     com_predicao: int = 0
     # Voltas que a corrida tem no histórico (Silver): o denominador do progresso do replay.
     voltas_na_corrida: Optional[int] = None
+    # Para o cabeçalho do front: em que volta a corrida está e de qual corrida se trata.
+    volta_atual: Optional[int] = None
+    volta_final: Optional[int] = None
+    nome_evento: Optional[str] = None
+    # A corrida é posterior ao treino do modelo em produção? None = a Silver não conhece a sessão.
+    fora_do_treino: Optional[bool] = None
     # De onde o dado veio: "replay" (corrida reproduzida) ou "openf1" (feed ao vivo).
     # Procedência é imutável — um replay encerrado continua sendo replay.
     fonte: str = "replay"
@@ -110,6 +116,7 @@ class EventoStream(BaseModel):
     session_key: int
     driver_number: int
     piloto: str
+    equipe: Optional[str] = None
     lap_number: int
     year: int
     circuito: Optional[str] = None
@@ -148,8 +155,21 @@ class MetricasPrevisao(BaseModel):
     vies_s: Optional[float] = None      # erro médio com sinal: > 0 = o modelo superestima
 
 
+class DiferencaPiloto(BaseModel):
+    """Quanto o piloto andou acima (> 0, mais lento) ou abaixo do previsto, na execução INTEIRA."""
+    driver_number: int
+    piloto: str
+    equipe: Optional[str] = None
+    voltas: int
+    diferenca_media_s: float            # média de (real − previsto)
+    mae_s: float                        # média de |real − previsto|
+
+
 class PrevistoReal(BaseModel):
     metricas: MetricasPrevisao
+    # Agregado no BigQuery, e não a partir de `pares`: os pares são só as voltas mais recentes
+    # (limite), e numa corrida longa o ranking sairia só do fim da prova.
+    por_piloto: list[DiferencaPiloto] = []
     pares: list[ParPrevistoReal]
     # Voltas válidas do stream que ainda estão sem previsão (a parte 3 as preenche).
     aguardando_predicao: int

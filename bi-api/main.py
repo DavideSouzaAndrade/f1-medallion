@@ -40,6 +40,15 @@ log = logging.getLogger("bi.api")
 BATIMENTO_S = 15   # comentário SSE periódico: mantém a conexão viva atrás de proxies
 
 
+def _duracao(s: int) -> str:
+    """45 -> "45 s", 2093064 -> "24 dias": segundos crus não dizem nada a quem lê a tela."""
+    for limite, divisor, um, varios in ((120, 1, "s", "s"), (7200, 60, "min", "min"),
+                                        (172800, 3600, "h", "h"), (None, 86400, "dia", "dias")):
+        if limite is None or s < limite:
+            n = s // divisor
+            return f"{n} {um if n == 1 else varios}"
+
+
 @asynccontextmanager
 async def ciclo_de_vida(app: FastAPI):
     if cfg.MOCK:
@@ -100,7 +109,7 @@ def pipeline_status(max_idade_s: int = Query(300, ge=1, description="idade máxi
     else:
         idade = int((agora - ultimo).total_seconds())
         checagens.append(Checagem(nome="stream_recente", estado="ok" if idade <= max_idade_s else "falha",
-                                  detalhe=f"último evento há {idade} s (limite {max_idade_s} s)"))
+                                  detalhe=f"último evento há {_duracao(idade)} (limite {_duracao(max_idade_s)})"))
 
     p95 = r["latencia_p95_ms"]
     if p95 is None:
