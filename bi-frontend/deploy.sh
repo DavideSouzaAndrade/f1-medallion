@@ -31,10 +31,12 @@ echo ">> front no ar: $FRONT"
 # Com retentativa: logo apos o deploy o Cloud Run ainda pode estar roteando
 # para a revisao antiga, e uma checagem de uma tentativa so acusa falha que
 # nao existe. Aviso que grita lobo treina todo mundo a ignorar aviso.
+# grep -c e não -q: o -q sai na primeira ocorrência, o curl morre escrevendo o resto do arquivo, e
+# com pipefail isso vira "não achou" mesmo tendo achado.
 ACHOU=0
 for tentativa in 1 2 3 4 5 6; do
   JS=$(curl -s --max-time 30 "$FRONT/" | grep -o 'assets/[^"]*\.js' | head -1)
-  if [ -n "$JS" ] && curl -s --max-time 60 "$FRONT/$JS" | grep -q "${API_URL#https://}"; then
+  if [ -n "$JS" ] && curl -s --max-time 60 "$FRONT/$JS" | grep -c "${API_URL#https://}" >/dev/null; then
     ACHOU=1; break
   fi
   echo "   conferindo o build publicado (tentativa $tentativa)..."
