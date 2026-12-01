@@ -25,6 +25,22 @@ export function fmtHora(iso: string | null | undefined): string {
   return iso ? new Date(iso).toLocaleTimeString("pt-BR") : "—";
 }
 
+/** "10:22:30" se foi hoje; "06/11 10:22" se não: só a hora faz um evento de semanas atrás parecer de hoje. */
+export function fmtQuando(iso: string | null | undefined, agora = new Date()): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (d.toDateString() === agora.toDateString()) return fmtHora(iso);
+  return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+}
+
+export function fmtData(iso: string | null | undefined): string {
+  return iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }) : "—";
+}
+
+/** 0.42 -> "+0,42 s". O sinal é a informação: + é mais lento que o previsto. */
+export const fmtDif = (s: number | null | undefined) =>
+  s == null ? "—" : `${s > 0 ? "+" : s < 0 ? "−" : ""}${nf(2).format(Math.abs(s))} s`;
+
 /**
  * "há 12 s" a partir do TIMESTAMP DO EVENTO, não de quando ele chegou aqui.
  *
@@ -42,16 +58,28 @@ export function fmtHaData(iso: string | null | undefined, agoraMs: number): stri
 export function fmtHa(desdeMs: number | null, agoraMs: number): string {
   if (desdeMs == null) return "—";
   const s = Math.max(0, Math.round((agoraMs - desdeMs) / 1000));
-  return s < 60 ? `há ${s} s` : s < 3600 ? `há ${Math.floor(s / 60)} min` : `há ${Math.floor(s / 3600)} h`;
+  if (s < 60) return `há ${s} s`;
+  if (s < 3600) return `há ${Math.floor(s / 60)} min`;
+  if (s < 172800) return `há ${Math.floor(s / 3600)} h`;
+  return `há ${Math.floor(s / 86400)} dias`;
 }
 
 export const rotuloPiloto = (sigla: string | null, numero: number) => sigla ?? String(numero);
 
-/** Cor por posição na lista de pilotos da sessão: o piloto mantém a cor ao filtrar. */
-export const corSerie = (i: number) => `var(--s${(i % 5) + 1})`;
-
 export const COMPOSTOS = ["SOFT", "MEDIUM", "HARD"] as const;
-export const corComposto = (c: string) => `var(--s${Math.max(0, COMPOSTOS.indexOf(c as never)) + 1})`;
+
+// Cores da Pirelli (macio vermelho, médio amarelo, duro branco): quem acompanha F1 lê sem legenda.
+// No tema claro o "branco" do duro vira cinza, senão a linha some no fundo.
+const NOMES: Record<string, string> = {
+  SOFT: "Macio", MEDIUM: "Médio", HARD: "Duro", INTERMEDIATE: "Intermediário", WET: "Chuva",
+};
+export const nomeComposto = (c: string | null | undefined) => (c ? NOMES[c] ?? c : "Pneu não informado");
+export const letraComposto = (c: string | null | undefined) => (c && NOMES[c] ? c[0] : "?");
+export const blocoComposto = (c: string | null | undefined) =>
+  c && NOMES[c] ? `var(--bloco-${c.toLowerCase()}, var(--pneu-${c.toLowerCase()}))`
+    : "repeating-linear-gradient(45deg, var(--axis) 0 2px, transparent 2px 5px)";   // sem pneu informado: hachura, para não parecer duro
+export const corComposto = (c: string | null | undefined) =>
+  c && NOMES[c] ? `var(--pneu-${c.toLowerCase()})` : "var(--axis)";
 
 /** Escala do eixo de tempo ignorando voltas extremas (safety car, bandeira vermelha), que achatariam
  *  o ritmo normal. Os pontos fora da escala continuam nos dados e no tooltip. */
@@ -61,6 +89,16 @@ export function dominioRobusto(tempos: number[]): [number, number] | undefined {
   const mediana = ordenado[Math.floor(ordenado.length / 2)];
   const normais = ordenado.filter((t) => t >= mediana * 0.9 && t <= mediana * 1.12);
   return [Math.floor(normais[0] - 0.5), Math.ceil(normais[normais.length - 1] + 1)];
+}
+
+/** Marcas em intervalos iguais dentro do domínio: sem isso o recharts punha 1:23, 1:27, 1:31 e 1:37. */
+export function marcasTempo(dominio: [number, number] | undefined): number[] | undefined {
+  if (!dominio) return undefined;
+  const [lo, hi] = dominio;
+  const passo = [1, 2, 5, 10, 15, 30, 60].find((p) => (hi - lo) / p <= 6) ?? 120;
+  const ticks: number[] = [];
+  for (let t = Math.ceil(lo / passo) * passo; t <= hi; t += passo) ticks.push(t);
+  return ticks;
 }
 
 /**

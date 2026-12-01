@@ -16,9 +16,17 @@ export function SeloOrigem({ origem }: { origem: "batch" | "stream" }) {
   return (
     <span className={`selo ${origem}`}>
       <i />
-      {origem === "batch" ? "HISTÓRICO · batch" : "AO VIVO · stream"}
+      {origem === "batch" ? "Histórico, do lote" : "Do streaming"}
     </span>
   );
+}
+
+/** O erro de uma corrida usada no treino é otimista: a tela diz qual dos dois casos está mostrando. */
+export function SeloTreino({ foraDoTreino }: { foraDoTreino?: boolean | null }) {
+  if (foraDoTreino == null) return null;
+  return foraDoTreino
+    ? <span className="selo ok" title="A corrida é posterior ao treino do modelo em produção"><i />Corrida nova para o modelo</span>
+    : <span className="selo" title="O modelo em produção já conhecia esta corrida: o erro aqui é menor que o de uma corrida nova"><i />Corrida usada no treino</span>;
 }
 
 export function Selo({ tipo, children }: { tipo: "ok" | "espera" | "falha"; children: ReactNode }) {
@@ -129,15 +137,18 @@ interface TipProps {
   payload?: { name?: string; value?: number | string; color?: string; dataKey?: string | number }[];
   titulo?: (label: string | number) => string;
   valor?: (v: number | string, nome: string) => string;
+  somente?: string[];   // dataKeys que entram; sem ele, todas
 }
 
 /** Tooltip único para os gráficos de linha/barra. */
-export function Tip({ active, label, payload, titulo, valor }: TipProps) {
+export function Tip({ active, label, payload, titulo, valor, somente }: TipProps) {
   if (!active || !payload?.length) return null;
+  const itens = payload.filter((p) => p.value != null && (!somente || somente.includes(String(p.dataKey))));
+  if (!itens.length) return null;
   return (
     <div className="tip">
       <b>{titulo ? titulo(label ?? "") : label}</b>
-      {payload.filter((p) => p.value != null).map((p) => (
+      {itens.map((p) => (
         <div key={String(p.dataKey)}>
           <span><i style={{ background: p.color }} />{p.name}</span>
           <span>{valor ? valor(p.value as number, p.name ?? "") : p.value}</span>

@@ -31,8 +31,8 @@ describe("fmtHa", () => {
 
 describe("corComposto", () => {
   it("mantém a cor do composto fixa", () => {
-    expect(corComposto("SOFT")).toBe("var(--s1)");
-    expect(corComposto("HARD")).toBe("var(--s3)");
+    expect(corComposto("SOFT")).toBe("var(--pneu-soft)");
+    expect(corComposto("HARD")).toBe("var(--pneu-hard)");
   });
 });
 

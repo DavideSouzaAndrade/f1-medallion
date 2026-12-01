@@ -1,8 +1,9 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ResumoOrigem, ResumoStream, StatusPipeline } from "../api";
+import { Replay, ResumoOrigem, ResumoStream, StatusPipeline } from "../api";
 import { Cartao, Carga, Kpi, Selo, SeloOrigem, Tip, Vazio } from "../components/ui";
-import { fmtHora, fmtInt, fmtMs } from "../format";
+import { fmtHora, fmtInt, fmtMs, fmtQuando } from "../format";
 import { useApi } from "../hooks";
+import { NOME_CHECAGEM, situacao } from "../situacao";
 
 const pct = (parte: number, todo: number) => (todo ? `${((parte / todo) * 100).toFixed(1).replace(".", ",")}%` : "—");
 
@@ -12,9 +13,11 @@ export default function Saude() {
   // As mesmas checagens que a DAG do Airflow consulta; sempre_200 para a tela poder mostrar a falha.
   const status = useApi<StatusPipeline>("/api/pipeline/status", { sempre_200: "true" }, 10000);
 
+  const replays = useApi<Replay[]>("/api/stream/replays", {}, 10000);
+
   return (
     <>
-      <h2 style={{ fontSize: 15, margin: "0 0 12px" }}>Histórico × streaming no BigQuery</h2>
+      <h2 className="secao">O que há no BigQuery</h2>
       <Carga q={origens} vazio={<Vazio titulo="Sem dados na view unificada" />}>
         {(lista) => {
           const total = lista.reduce((s, o) => s + o.voltas, 0);
@@ -25,7 +28,7 @@ export default function Saude() {
                   <SeloOrigem origem={o.origem} />
                   <div className="valor">{fmtInt(o.voltas)} voltas</div>
                   <div className="detalhe">
-                    {pct(o.voltas, total)} da <code>vw_voltas_unificada</code> · {fmtInt(o.sessoes)} corrida(s)
+                    {pct(o.voltas, total)} da <code>vw_voltas_unificada</code> · {fmtInt(o.sessoes)} {o.origem === "batch" ? "sessões (corridas, treinos e classificações)" : "corridas reproduzidas"}
                   </div>
                 </div>
               ))}
@@ -34,28 +37,31 @@ export default function Saude() {
         }}
       </Carga>
 
-      <h2 style={{ fontSize: 15, margin: "20px 0 12px" }}>Saúde do pipeline (Pub/Sub → Dataflow → BigQuery)</h2>
+      <h2 className="secao">Pipeline de streaming: Pub/Sub, Dataflow e BigQuery</h2>
       <Carga q={status} vazio={null} ehVazio={() => false}>
-        {(st) => (
+        {(st) => {
+          const s = situacao(st, replays.dados, resumo.dados);
+          return (
           <section className="cartao" style={{ marginBottom: 16 }}>
             <header>
               <h2>Checagens</h2>
               <span className="sub">as mesmas que o Airflow consulta em <code>/api/pipeline/status</code></span>
-              <div className="acoes"><Selo tipo={st.status === "ok" ? "ok" : "falha"}>{st.status === "ok" ? "Pipeline saudável" : "Pipeline com falha"}</Selo></div>
+              <div className="acoes"><Selo tipo={s.tipo}>{s.texto}</Selo></div>
             </header>
             <table>
               <tbody>
-                {st.checagens.map((c) => (
+                {s.checagens.map((c) => (
                   <tr key={c.nome}>
                     <td><Selo tipo={c.estado === "ok" ? "ok" : c.estado === "falha" ? "falha" : "espera"}>{c.estado}</Selo></td>
-                    <td><code>{c.nome}</code></td>
+                    <td>{NOME_CHECAGEM[c.nome] ?? c.nome}</td>
                     <td>{c.detalhe}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </section>
-        )}
+          );
+        }}
       </Carga>
       <Carga q={resumo} ehVazio={(r) => r.total_eventos === 0 && r.dlq_total === 0}
              vazio={<section className="cartao"><Vazio titulo="Nenhum evento passou pelo pipeline ainda">
@@ -63,8 +69,9 @@ export default function Saude() {
         {(r) => (
           <>
             <div className="kpis">
-              <Kpi rotulo="Eventos no stream" valor={fmtInt(r.total_eventos)} detalhe={`último às ${fmtHora(r.ultimo_evento)}`} />
-              <Kpi rotulo="Latência p50 / p95" valor={`${fmtMs(r.latencia_p50_ms)} / ${fmtMs(r.latencia_p95_ms)}`} detalhe="últimas 24 h · publicação → linha no BigQuery" />
+              <Kpi rotulo="Eventos no stream" valor={fmtInt(r.total_eventos)} detalhe={`último: ${fmtQuando(r.ultimo_evento)}`} />
+              <Kpi rotulo="Latência p50 / p95" valor={r.latencia_p50_ms == null ? "—" : `${fmtMs(r.latencia_p50_ms)} / ${fmtMs(r.latencia_p95_ms)}`}
+                   detalhe={r.latencia_p50_ms == null ? "sem voltas nas últimas 24 h" : "últimas 24 h, da publicação ao BigQuery"} />
               <Kpi rotulo="Rejeitados (DLQ)" valor={fmtInt(r.dlq_total)} detalhe={`${pct(r.dlq_total, r.dlq_total + r.total_eventos)} do que chegou`} />
               <Kpi rotulo="Aptos ao modelo" valor={pct(r.aptos_modelo, r.total_eventos)} detalhe={`${fmtInt(r.aptos_modelo)} voltas`} />
               <Kpi rotulo="Com previsão" valor={pct(r.com_predicao, r.total_eventos)} detalhe={`${fmtInt(r.com_predicao)} voltas`} />

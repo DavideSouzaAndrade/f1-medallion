@@ -13,6 +13,7 @@ export interface Sessao {
   circuit_type: string | null;
   pais: string | null;
   eh_corrida: boolean;
+  data_inicio_agendada?: string | null;
 }
 
 export interface Piloto {
@@ -29,6 +30,7 @@ export interface Volta {
   lap_number: number;
   duracao_s: number | null;
   composto: string | null;
+  stint_number?: number | null;
   idade_pneu: number | null;
   eh_saida_box: boolean | null;
   eh_entrada_box: boolean | null;
@@ -71,6 +73,12 @@ export interface Replay {
   aptos_modelo: number;
   com_predicao: number;
   voltas_na_corrida: number | null;
+  // Opcionais: a API no ar pode ser anterior a eles.
+  volta_atual?: number | null;
+  volta_final?: number | null;
+  nome_evento?: string | null;
+  /** A corrida é posterior ao treino do modelo? Só então o erro mede previsão de verdade. */
+  fora_do_treino?: boolean | null;
   /** "replay" (corrida reproduzida) ou "openf1" (feed ao vivo). Procedência: imutável. */
   fonte: string;
   /** Está chegando evento agora? Derivado do relógio pela API, não armazenado. */
@@ -85,9 +93,11 @@ export interface EventoStream {
   session_key: number;
   driver_number: number;
   piloto: string;
+  equipe?: string | null;
   lap_number: number;
   circuito: string | null;
   composto: string | null;
+  idade_pneu?: number | null;
   duracao_s: number | null;
   eh_saida_box: boolean;
   eh_entrada_box: boolean;
@@ -110,8 +120,19 @@ export interface ParPrevistoReal {
   erro_s: number;
 }
 
+/** real − previsto, na execução inteira: positivo = o piloto andou mais lento que o previsto. */
+export interface DiferencaPiloto {
+  driver_number: number;
+  piloto: string;
+  equipe: string | null;
+  voltas: number;
+  diferenca_media_s: number;
+  mae_s: number;
+}
+
 export interface PrevistoReal {
   metricas: { voltas: number; mae_s: number | null; vies_s: number | null };
+  por_piloto?: DiferencaPiloto[];
   pares: ParPrevistoReal[];
   aguardando_predicao: number;
 }
